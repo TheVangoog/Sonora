@@ -10,6 +10,8 @@ import { ChordDetector, CHORD_FRAME_SIZE } from "../audio/chords.ts";
 import { singleNoteOf } from "../audio/liveChordTracker.ts";
 import { ToneDetector, tunerFrameSize } from "../audio/pitch.ts";
 import { frequencyToNote } from "../audio/notes.ts";
+import { useI18n } from "../i18n/LanguageContext.tsx";
+import type { MessageKey } from "../i18n/messages.ts";
 
 // Labelled WAV takes for the test bench (npm run eval).
 const TAKE_SECONDS = 3;
@@ -18,6 +20,7 @@ const COUNTDOWN_SECONDS = 3;
 type Phase = "ready" | "preparing" | "countdown" | "recording" | "done" | "error";
 
 export default function RecordWorkspace() {
+  const { t, errorText } = useI18n();
   const [label, setLabel] = useState("Am");
   const [phase, setPhase] = useState<Phase>("ready");
   const [countdown, setCountdown] = useState(0);
@@ -85,45 +88,45 @@ export default function RecordWorkspace() {
   }
 
   return (
-    <section className="audio-workspace" aria-label="Dataset recording">
+    <section className="audio-workspace" aria-label={t("rec.workspace")}>
       <header className="workspace-header">
         <h2>
           <AppIcon name="mic" size={19} />
-          Recording for the test bench
+          {t("rec.title")}
         </h2>
       </header>
       <div className="record-body">
-        <p className="record-step">1. What you will play</p>
-        <div className="record-labels" role="group" aria-label="Take label">
+        <p className="record-step">{t("rec.what")}</p>
+        <div className="record-labels" role="group" aria-label={t("rec.labelAria")}>
           {CHORD_LABELS.map((name) => (
             <LabelButton key={name} name={name} text={name} selected={label} onPick={setLabel} count={savedCounts[name]} />
           ))}
           {NO_CHORD_LABELS.map((item) => (
-            <LabelButton key={item.label} name={item.label} text={item.description} selected={label} onPick={setLabel} count={savedCounts[item.label]} />
+            <LabelButton key={item.label} name={item.label} text={t(`rec.${item.label}` as MessageKey)} selected={label} onPick={setLabel} count={savedCounts[item.label]} />
           ))}
         </div>
 
-        <p className="record-step">2. Record ({TAKE_SECONDS} s)</p>
+        <p className="record-step">{t("rec.record", { seconds: TAKE_SECONDS })}</p>
         <div className="audio-buttons">
           <button className="microphone-button" onClick={startTake} disabled={busy}>
             <AppIcon name="mic" size={18} />
             {phase === "preparing"
-              ? "Waiting for the microphone…"
+              ? t("rec.waiting")
               : phase === "countdown"
-                ? `Get ready… ${countdown}`
+                ? t("rec.ready", { n: countdown })
                 : phase === "recording"
-                  ? "Play! Recording…"
-                  : `Record “${label}”`}
+                  ? t("rec.play")
+                  : t("rec.recordLabel", { label })}
           </button>
           {busy && (
             <button className="demo-button" onClick={cancelTake}>
-              Cancel
+              {t("source.cancel")}
             </button>
           )}
         </div>
         {error && (
           <p className="audio-error" role="alert">
-            {error}
+            {errorText(error)}
           </p>
         )}
 
@@ -169,6 +172,7 @@ function TakeReview({
   onSave: () => void;
   onRetry: () => void;
 }) {
+  const { t, num } = useI18n();
   const [heard, setHeard] = useState<string>("…");
   const level = measureSignal(take.samples);
 
@@ -176,7 +180,7 @@ function TakeReview({
     // Take a frame from the middle to skip the pick attack at the start.
     const start = Math.max(0, Math.floor(take.samples.length / 2 - CHORD_FRAME_SIZE / 2));
     const frame = take.samples.slice(start, start + CHORD_FRAME_SIZE);
-    if (frame.length < CHORD_FRAME_SIZE) return setHeard("take too short");
+    if (frame.length < CHORD_FRAME_SIZE) return setHeard(t("rec.tooShort"));
     const reading = new ChordDetector(CHORD_FRAME_SIZE).analyze(frame, take.sampleRate);
     const tone = new ToneDetector().analyze(frame.subarray(frame.length - tunerFrameSize(take.sampleRate)), take.sampleRate);
     const oneNote = singleNoteOf(reading, tone);
@@ -186,36 +190,36 @@ function TakeReview({
       reading.status === "detected"
         ? `${reading.chord.name} (${Math.round(reading.confidence * 100)}%)`
         : note
-          ? `one note (${note.name}${note.octave}), not a chord`
+          ? t("rec.heardNote", { note: `${note.name}${note.octave}` })
           : best
-            ? `not sure, closest ${best.template.name}`
-            : "nothing (quiet)",
+            ? t("rec.heardUnsure", { name: best.template.name })
+            : t("rec.heardNothing"),
     );
-  }, [take]);
+  }, [take, t]);
 
   return (
     <div className="take-review">
-      <p className="record-step">3. Check and save</p>
+      <p className="record-step">{t("rec.check")}</p>
       <dl className="signal-stats">
         <div>
-          <dt>Level</dt>
-          <dd>{Number.isFinite(level.dbfs) ? `${level.dbfs.toFixed(1)} dBFS` : "−∞"}</dd>
+          <dt>{t("rec.level")}</dt>
+          <dd>{Number.isFinite(level.dbfs) ? `${num(level.dbfs, 1)} dBFS` : "−∞"}</dd>
         </div>
         <div>
-          <dt>Peak</dt>
-          <dd>{level.peak >= 0.99 ? "clipping!" : level.peak.toFixed(2)}</dd>
+          <dt>{t("rec.peak")}</dt>
+          <dd>{level.peak >= 0.99 ? t("rec.clipping") : num(level.peak, 2)}</dd>
         </div>
         <div>
-          <dt>Recognizer hears</dt>
+          <dt>{t("rec.hears")}</dt>
           <dd>{heard}</dd>
         </div>
       </dl>
       <div className="audio-buttons">
         <button className="microphone-button" onClick={onSave}>
-          Save “{label}” as WAV
+          {t("rec.save", { label })}
         </button>
         <button className="demo-button" onClick={onRetry}>
-          Record again
+          {t("rec.again")}
         </button>
       </div>
     </div>

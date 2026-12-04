@@ -1,6 +1,6 @@
 import { frequencyToNote } from "../audio/notes.ts";
-import { PITCH_MESSAGES } from "../audio/pitch.ts";
 import type { PitchReading } from "../audio/pitch.ts";
+import { useI18n } from "../i18n/LanguageContext.tsx";
 
 const keys = [
   { name: "C", value: 0 },
@@ -13,14 +13,15 @@ const keys = [
 ];
 
 export default function NoteDisplay({ pitch }: { pitch: PitchReading }) {
+  const { t, num, spokenName } = useI18n();
   const note =
     pitch.status === "detected" ? frequencyToNote(pitch.frequency) : null;
   return (
     <div className="note-display">
-      <span className="display-caption">SINGLE NOTE DETECTION</span>
+      <span className="display-caption">{t("note.caption")}</span>
       <div
         className={`pitch-value ${note ? "has-note" : ""}`}
-        aria-label={note ? `Note ${note.label}` : "No note detected yet"}
+        aria-label={note ? t("note.aria", { note: note.label }) : t("noNoteYet")}
       >
         {note ? (
           <>
@@ -32,16 +33,16 @@ export default function NoteDisplay({ pitch }: { pitch: PitchReading }) {
         )}
       </div>
       <div className="frequency-value">
-        {pitch.status === "detected" ? pitch.frequency.toFixed(1) : "—"}{" "}
-        <span>Hz · measured</span>
+        {pitch.status === "detected" ? num(pitch.frequency, 1) : "—"}{" "}
+        <span>{t("measured")}</span>
       </div>
       <div
         className="piano"
         role="img"
         aria-label={
           note
-            ? `Highlighted note ${note.name}; detected octave ${note.octave}`
-            : "Keyboard: no note detected"
+            ? t("note.keyboardAria", { note: note.name, octave: note.octave })
+            : t("note.keyboardNone")
         }
       >
         {keys.map((key, index) => (
@@ -62,10 +63,10 @@ export default function NoteDisplay({ pitch }: { pitch: PitchReading }) {
       </div>
       <p className="waiting-label">
         {note
-          ? `${note.spokenName} · octave ${note.octave}`
-          : PITCH_MESSAGES[pitch.status]}
+          ? t("note.spoken", { name: spokenName(note.pitchClass), octave: note.octave })
+          : t(`pitch.${pitch.status}` as const)}
       </p>
-      <p className="reference-label">One tone at a time · reference A₄ = 440 Hz</p>
+      <p className="reference-label">{t("note.reference")}</p>
     </div>
   );
 }

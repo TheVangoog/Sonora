@@ -13,6 +13,7 @@ import { tunerFrameSize } from "../audio/pitch.ts";
 import type { PitchReading } from "../audio/pitch.ts";
 import { frequencyToNote } from "../audio/notes.ts";
 import { usePracticeTracking } from "../stats/usePracticeTracking.ts";
+import { useI18n } from "../i18n/LanguageContext.tsx";
 
 // Workspace for a single tone (tuner and note finder).
 type Props = {
@@ -28,6 +29,7 @@ export default function AudioWorkspace({
   icon = "tune",
   children,
 }: Props) {
+  const { t, num } = useI18n();
   const [settings, updateSettings] = useSettings();
   const source = settings.analysisPath;
   const audio = useAudioInput(tunerFrameSize, 0, source);
@@ -56,12 +58,12 @@ export default function AudioWorkspace({
       </header>
       <div className="workspace-content">{children(pitch)}</div>
       <p className="pitch-quality">
-        Pitch clarity:{" "}
-        {pitch.status === "idle" ? "—" : pitch.clarity.toFixed(2)} / 1 ·
-        one note at a time
+        {t("work.clarity")}{" "}
+        {pitch.status === "idle" ? "—" : num(pitch.clarity, 2)} / 1 ·{" "}
+        {t("work.oneNote")}
       </p>
       <div className="engine-row">
-        <div className="instrument-switch" role="group" aria-label="How frames reach the analysis">
+        <div className="instrument-switch" role="group" aria-label={t("work.framePath")}>
           {FRAME_PATHS.map(({ id, label }) => (
             <button
               key={id}
@@ -89,9 +91,9 @@ export default function AudioWorkspace({
         stop={audio.stop}
         demoSettings={
           <div className="demo-settings">
-            <p>Silent sine wave · generator settings</p>
+            <p>{t("work.demoTitle")}</p>
             <label>
-              Frequency <output>{audio.frequency} Hz</output>
+              {t("work.frequency")} <output>{audio.frequency} Hz</output>
               <input
                 type="range"
                 min="100"
@@ -104,7 +106,7 @@ export default function AudioWorkspace({
               />
             </label>
             <label>
-              Amplitude <output>{audio.amplitude.toFixed(2)}</output>
+              {t("work.amplitude")} <output>{num(audio.amplitude, 2)}</output>
               <input
                 type="range"
                 min="0"
@@ -130,18 +132,25 @@ const FRAME_PATHS: { id: FrameSource; label: string }[] = [
 
 // Refreshed once per second, so the measurement does not slow down the display it measures.
 function LatencyLine({ source, running }: { source: FrameSource; running: boolean }) {
+  const { t, num } = useI18n();
   const [summary, setSummary] = useState<LatencySummary | null>(null);
   useEffect(() => {
     if (!running) return;
     const timer = setInterval(() => setSummary(latencyStats[source].summary()), 1000);
     return () => clearInterval(timer);
   }, [source, running]);
-  const ms = (value: number) => (Number.isFinite(value) ? value.toFixed(1) : "—");
+  const ms = (value: number) => (Number.isFinite(value) ? num(value, 1) : "—");
   return (
     <p className="engine-note" role="status">
       {summary && summary.count > 0
-        ? `Frame → screen: median ${ms(summary.total.median)} ms, p95 ${ms(summary.total.p95)} ms · YIN ${ms(summary.analyze.median)} ms · every ${ms(summary.interval.median)} ms (n = ${summary.count})`
-        : "Frame → screen latency appears after the first second of sound."}
+        ? t("work.latency", {
+            median: ms(summary.total.median),
+            p95: ms(summary.total.p95),
+            yin: ms(summary.analyze.median),
+            every: ms(summary.interval.median),
+            n: summary.count,
+          })
+        : t("work.latencyWaiting")}
     </p>
   );
 }

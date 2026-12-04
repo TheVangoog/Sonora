@@ -3,8 +3,10 @@ import { MIN_TONE_LEVEL } from "../audio/chords.ts";
 import { chordViewOf } from "../audio/chordView.ts";
 import { MARGIN_DB } from "../audio/levelGate.ts";
 import type { ChordState } from "../hooks/useChordDetection.ts";
+import { useI18n } from "../i18n/LanguageContext.tsx";
 
 export default function ChordDisplay(state: ChordState) {
+  const { t, chordName } = useI18n();
   const { reading, roomDbfs, analysisMs } = state;
   const view = chordViewOf(state);
   const chord = view.chord;
@@ -12,29 +14,40 @@ export default function ChordDisplay(state: ChordState) {
   const isGuess = view.kind === "guess";
   const chordTones = new Set(chord?.tones ?? []);
   const confidencePercent = Math.round(reading.confidence * 100);
+  // The caption from chordViewOf is English; the page builds it in its own language.
+  const caption =
+    view.kind === "chord"
+      ? chordName(view.chord)
+      : view.kind === "note"
+        ? t("chord.oneNote", { name: view.title })
+        : view.kind === "guess"
+          ? t("chord.probably", { name: chordName(view.chord) })
+          : view.kind === "held"
+            ? t("chord.last", { name: chordName(view.chord) })
+            : t(`chordMsg.${reading.status}` as const);
 
   return (
     <div className="chord-display">
-      <span className="display-caption">CHORD RECOGNITION</span>
+      <span className="display-caption">{t("chord.caption")}</span>
 
       <div
         className={`chord-value ${view.kind !== "none" ? "has-chord" : ""} ${isGuess || view.kind === "note" ? "is-guess" : ""} ${isHeld ? "is-held" : ""}`}
         aria-label={
           view.kind === "none"
-            ? "No chord detected yet"
+            ? t("chord.none")
             : view.kind === "note"
-              ? `One note ${view.title}, not a chord`
-              : `${isHeld ? "Last chord" : isGuess ? "Probably chord" : "Chord"} ${view.title}`
+              ? t("chord.noteAria", { name: view.title })
+              : t(isHeld ? "chord.lastAria" : isGuess ? "chord.guessAria" : "chord.chordAria", { name: view.title })
         }
       >
         {view.title}
       </div>
-      <p className="chord-name">{view.caption}</p>
+      <p className="chord-name">{caption}</p>
 
       {chord && (
         <ul
           className={`chord-tones ${isGuess || isHeld ? "is-guess" : ""}`}
-          aria-label="Chord notes"
+          aria-label={t("chord.tonesAria")}
         >
           {chord.tones.map((tone) => (
             <li key={tone}>
@@ -44,9 +57,9 @@ export default function ChordDisplay(state: ChordState) {
         </ul>
       )}
 
-      <ChromaBars chroma={reading.chroma} chordTones={chordTones} />
+      <ChromaBars chroma={reading.chroma} chordTones={chordTones} label={t("chord.chromaAria")} />
 
-      <div className="chord-candidates" aria-label="Closest chords">
+      <div className="chord-candidates" aria-label={t("chord.closestAria")}>
         {(view.kind === "note" ? [] : reading.candidates).map(({ template, score }) => (
           <div key={template.name} className="chord-candidate">
             <span>{template.name}</span>
@@ -59,13 +72,13 @@ export default function ChordDisplay(state: ChordState) {
       </div>
 
       <p className="reference-label">
-        Latest frame match{" "}
-        <strong>{reading.chroma ? `${confidencePercent}%` : "—"}</strong> ·
-        room silence{" "}
+        {t("chord.match")}{" "}
+        <strong>{reading.chroma ? `${confidencePercent}%` : "—"}</strong> ·{" "}
+        {t("chord.room")}{" "}
         <strong>
-          {roomDbfs === null ? "measuring…" : `${roomDbfs.toFixed(0)} dBFS`}
+          {roomDbfs === null ? t("chord.measuring") : `${roomDbfs.toFixed(0)} dBFS`}
         </strong>{" "}
-        · reacting to sound above{" "}
+        · {t("chord.above")}{" "}
         <strong>
           {roomDbfs === null
             ? "—"
@@ -74,7 +87,7 @@ export default function ChordDisplay(state: ChordState) {
         {analysisMs !== null && (
           <>
             {" "}
-            · AI analysis <strong>{Math.round(analysisMs)} ms</strong>
+            · {t("chord.aiAnalysis")} <strong>{Math.round(analysisMs)} ms</strong>
           </>
         )}
       </p>
@@ -86,15 +99,17 @@ export default function ChordDisplay(state: ChordState) {
 function ChromaBars({
   chroma,
   chordTones,
+  label,
 }: {
   chroma: number[] | null;
   chordTones: Set<number>;
+  label: string;
 }) {
   return (
     <div
       className="chroma-bars"
       role="img"
-      aria-label="Strength of each of the 12 notes in the sound"
+      aria-label={label}
     >
       <span
         className="chroma-threshold"
