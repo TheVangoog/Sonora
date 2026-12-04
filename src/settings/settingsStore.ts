@@ -16,7 +16,7 @@ export const DEFAULT_SETTINGS: Settings = {
   instrument: "chromatic",
   referenceHz: 440,
   chordEngine: "dsp",
-  chordVocabulary: "extended",
+  chordVocabulary: "basic",
   analysisPath: "analyser",
 };
 
