@@ -73,7 +73,7 @@ export default function ChordDisplay(state: ChordState) {
 
       <p className="reference-label">
         {t("chord.match")}{" "}
-        <strong>{reading.chroma ? `${confidencePercent}%` : "—"}</strong> ·
+        <strong>{reading.chroma ? `${confidencePercent}%` : "—"}</strong> ·{" "}
         {t("chord.room")}{" "}
         <strong>
           {roomDbfs === null ? t("chord.measuring") : `${roomDbfs.toFixed(0)} dBFS`}
