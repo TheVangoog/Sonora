@@ -2,22 +2,28 @@ import { useEffect, useRef } from "react";
 import { useLocation } from "react-router";
 import AppHeader from "./components/AppHeader.jsx";
 import AppRoutes from "./router/index.jsx";
+import { useI18n } from "./i18n/LanguageContext.tsx";
 
 const titles = {
-  "/": "Tuner",
-  "/tuner": "Tuner",
-  "/notes": "Note finder",
-  "/chords": "Chord recognizer",
-  "/record": "Dataset recording",
-  "/account": "Account",
+  "/": "title.tuner",
+  "/tuner": "title.tuner",
+  "/notes": "title.notes",
+  "/chords": "title.chords",
+  "/record": "title.record",
+  "/account": "title.account",
 };
 
 export default function App() {
   const { pathname } = useLocation();
+  const { t } = useI18n();
   const mainRef = useRef(null);
+  const title = t(titles[pathname] ?? "title.notFound");
 
   useEffect(() => {
-    document.title = `Sonora — ${titles[pathname] ?? "Page not found"}`;
+    document.title = `Sonora — ${title}`;
+  }, [title]);
+
+  useEffect(() => {
     mainRef.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, [pathname]);
@@ -32,7 +38,7 @@ export default function App() {
   return (
     <>
       <a className="skip-link" href="#main-content" onClick={skipToContent}>
-        Skip to content
+        {t("app.skip")}
       </a>
       <AppHeader />
       <main
@@ -44,9 +50,9 @@ export default function App() {
         <AppRoutes />
       </main>
       <footer className="app-footer page-container">
-        <span>Your instrument. Your sound.</span>
+        <span>{t("app.motto")}</span>
         <span>
-          AI model:{" "}
+          {t("app.aiModel")}{" "}
           <a href="https://github.com/spotify/basic-pitch" target="_blank" rel="noreferrer">
             Basic Pitch by Spotify
           </a>{" "}

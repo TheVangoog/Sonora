@@ -1326,3 +1326,13 @@ main {
   color: var(--muted);
   font-size: 0.72rem;
 }
+
+/* SK / EN switch at the right end of the header */
+.language-switch {
+  margin-left: -34px;
+  padding: 3px;
+}
+.language-switch button {
+  padding: 5px 9px;
+  font-size: 11px;
+}

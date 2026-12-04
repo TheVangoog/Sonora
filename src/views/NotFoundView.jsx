@@ -1,16 +1,18 @@
 import { Link } from "react-router";
 import PageHeading from "../components/PageHeading.jsx";
+import { useI18n } from "../i18n/LanguageContext.tsx";
 
 export default function NotFoundView() {
+  const { t } = useI18n();
   return (
     <>
       <PageHeading
         eyebrow="404"
-        title="It is quiet here."
-        description="This page does not exist. Let us get back to the music."
+        title={t("notFound.title")}
+        description={t("notFound.description")}
       />
       <Link className="back-link" to="/tuner">
-        Back to the tuner →
+        {t("notFound.back")}
       </Link>
     </>
   );

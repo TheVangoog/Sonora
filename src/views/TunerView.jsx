@@ -5,8 +5,10 @@ import GuideCard from "../components/GuideCard.jsx";
 import AppIcon from "../components/AppIcon.jsx";
 import { useSettings } from "../settings/SettingsContext.tsx";
 import { REFERENCE_CHOICES } from "../settings/settingsStore.ts";
+import { useI18n } from "../i18n/LanguageContext.tsx";
 
 export default function TunerView() {
+  const { t } = useI18n();
   const [settings, updateSettings] = useSettings();
   const { instrument, referenceHz: referenceFrequency } = settings;
   const setInstrument = (value) => updateSettings({ instrument: value });
@@ -15,9 +17,9 @@ export default function TunerView() {
   return (
     <>
       <PageHeading
-        eyebrow="A SPACE TO PRACTISE"
-        title="Find your pitch."
-        description="Tune your instrument. Focus on the music."
+        eyebrow={t("eyebrow.practise")}
+        title={t("tuner.title")}
+        description={t("tuner.description")}
       />
       <div className="workspace-grid">
         <div>
@@ -25,21 +27,21 @@ export default function TunerView() {
             <div
               className="instrument-switch"
               role="group"
-              aria-label="Tuner type"
+              aria-label={t("tuner.type")}
             >
               <button
                 aria-pressed={instrument === "chromatic"}
                 className={instrument === "chromatic" ? "selected" : undefined}
                 onClick={() => setInstrument("chromatic")}
               >
-                Chromatic
+                {t("tuner.chromatic")}
               </button>
               <button
                 aria-pressed={instrument === "guitar"}
                 className={instrument === "guitar" ? "selected" : undefined}
                 onClick={() => setInstrument("guitar")}
               >
-                Guitar
+                {t("tuner.guitar")}
               </button>
             </div>
             <label className="reference-select">
@@ -49,7 +51,7 @@ export default function TunerView() {
                 onChange={(event) =>
                   setReferenceFrequency(Number(event.target.value))
                 }
-                aria-label="Reference frequency of A4"
+                aria-label={t("tuner.referenceAria")}
               >
                 {REFERENCE_CHOICES.map((hz) => (
                   <option key={hz} value={hz}>
@@ -59,7 +61,7 @@ export default function TunerView() {
               </select>
             </label>
           </div>
-          <AudioWorkspace title="Tuner" practicePage="tuner">
+          <AudioWorkspace title={t("title.tuner")} practicePage="tuner">
             {(pitch) => (
               <TunerDisplay
                 pitch={pitch}
@@ -70,8 +72,7 @@ export default function TunerView() {
           </AudioWorkspace>
           <p className="under-card">
             <AppIcon name="info" size={15} />
-            Play one note. When it is quiet or the signal is unclear, the previous result
-            is cleared.
+            {t("tuner.under")}
           </p>
         </div>
         <GuideCard />

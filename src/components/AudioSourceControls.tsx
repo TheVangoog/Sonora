@@ -2,6 +2,7 @@ import { useId } from "react";
 import type { ReactNode } from "react";
 import AppIcon from "./AppIcon.jsx";
 import type { AudioMode, InputStatus } from "../audio/AudioInput.ts";
+import { useI18n } from "../i18n/LanguageContext.tsx";
 
 // Shared by the tuner and chord pages; page-specific demo controls come via demoSettings.
 type Props = {
@@ -20,9 +21,10 @@ export default function AudioSourceControls({
   error,
   start,
   stop,
-  demoLabel = "Test signal",
+  demoLabel,
   demoSettings,
 }: Props) {
+  const { t, errorText } = useI18n();
   const hintId = useId();
   const active = ["starting", "running", "paused"].includes(status);
 
@@ -31,7 +33,7 @@ export default function AudioSourceControls({
       <div className="audio-buttons">
         {active ? (
           <button className="stop-button" onClick={stop}>
-            {status === "starting" ? "Cancel" : "Stop"}
+            {t(status === "starting" ? "source.cancel" : "source.stop")}
           </button>
         ) : (
           <>
@@ -41,24 +43,26 @@ export default function AudioSourceControls({
               aria-describedby={hintId}
             >
               <AppIcon name="mic" size={18} />
-              Turn on microphone
+              {t("source.microphone")}
             </button>
             <button className="demo-button" onClick={() => start("demo")}>
-              {demoLabel}
+              {demoLabel ?? t("source.testSignal")}
             </button>
           </>
         )}
       </div>
       <p id={hintId}>
-        {status === "starting"
-          ? "If the browser asks for permission, choose a microphone. You can cancel the wait."
-          : status === "paused"
-            ? "The browser paused audio. Return to the tab; if needed, stop and start the source again."
-            : "Sound is processed here, without recording or sending it to a server."}
+        {t(
+          status === "starting"
+            ? "source.hintStarting"
+            : status === "paused"
+              ? "source.hintPaused"
+              : "source.hint",
+        )}
       </p>
       {error && (
         <p className="audio-error" role="alert">
-          {error}
+          {errorText(error)}
         </p>
       )}
       {mode === "demo" && active && demoSettings}

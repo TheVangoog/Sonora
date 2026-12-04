@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { FRAME_SIZE, measureSignal } from "../audio/signal.ts";
+import { useI18n } from "../i18n/LanguageContext.tsx";
 
 type Props = {
   running: boolean;
@@ -16,6 +17,7 @@ export default function SignalMonitor({
   readFrame,
   frameSize = FRAME_SIZE,
 }: Props) {
+  const { t, num } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [level, setLevel] = useState(silence);
 
@@ -68,18 +70,20 @@ export default function SignalMonitor({
   }, [running, readFrame]);
 
   const meterValue = Math.max(-60, Math.min(0, level.dbfs));
-  const signalLabel = !running
-    ? "Source stopped"
-    : level.peak >= 0.99
-      ? "Signal close to clipping"
-      : level.dbfs < -55
-        ? "Quiet signal"
-        : "Signal coming in";
+  const signalLabel = t(
+    !running
+      ? "signal.stopped"
+      : level.peak >= 0.99
+        ? "signal.clipping"
+        : level.dbfs < -55
+          ? "signal.quiet"
+          : "signal.coming",
+  );
 
   return (
-    <section className="signal-monitor" aria-label="Live audio signal">
+    <section className="signal-monitor" aria-label={t("signal.aria")}>
       <div className="signal-heading">
-        <strong>Your signal over time</strong>
+        <strong>{t("signal.title")}</strong>
         <span>{signalLabel}</span>
       </div>
       <canvas
@@ -87,27 +91,27 @@ export default function SignalMonitor({
         width={900}
         height={180}
         role="img"
-        aria-label="Waveform: time horizontally, amplitude vertically"
+        aria-label={t("signal.canvasAria")}
       />
       <div className="signal-axis">
         <span>0 ms</span>
-        <span>amplitude −1 … +1</span>
+        <span>{t("signal.amplitude")}</span>
         <span>
-          {sampleRate ? ((frameSize / sampleRate) * 1000).toFixed(1) : "—"} ms
+          {sampleRate ? num((frameSize / sampleRate) * 1000, 1) : "—"} ms
         </span>
       </div>
       <label className="level-meter">
-        Signal level{" "}
+        {t("signal.level")}{" "}
         <meter
           min={-60}
           max={0}
           value={meterValue}
-          aria-label="Digital level from −60 to 0 dBFS"
+          aria-label={t("signal.meterAria")}
         />
         <output>
           {running
             ? Number.isFinite(level.dbfs)
-              ? level.dbfs.toFixed(1)
+              ? num(level.dbfs, 1)
               : "−∞"
             : "—"}{" "}
           dBFS
@@ -116,15 +120,15 @@ export default function SignalMonitor({
       <dl className="signal-stats">
         <div>
           <dt>RMS</dt>
-          <dd>{running ? level.rms.toFixed(4) : "—"}</dd>
+          <dd>{running ? num(level.rms, 4) : "—"}</dd>
         </div>
         <div>
-          <dt>Sample rate</dt>
-          <dd>{sampleRate ? `${(sampleRate / 1000).toFixed(1)} kHz` : "—"}</dd>
+          <dt>{t("signal.sampleRate")}</dt>
+          <dd>{sampleRate ? `${num(sampleRate / 1000, 1)} kHz` : "—"}</dd>
         </div>
         <div>
-          <dt>Window size</dt>
-          <dd>{frameSize} samples</dd>
+          <dt>{t("signal.window")}</dt>
+          <dd>{t("signal.samples", { n: frameSize })}</dd>
         </div>
       </dl>
     </section>
